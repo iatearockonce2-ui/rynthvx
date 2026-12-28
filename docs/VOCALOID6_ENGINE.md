@@ -67,10 +67,42 @@ model_directory: C:/Program Files/Common Files/VOCALOID6/Model/Adachi Rei V6 for
   `portrait.png`, `logo.png` (`icon.png` is the square icon, the portrait is the
   full-body image).
 
-To use a model installed by the VOCALOID6 editor, create a package folder like
-`freeloid\test\AdachiRei\` above pointing at it, and either add the folders
-that contain packages to the RynthVX databases directory (Manage Voices) or
-render from the command line.
+### Raw VOCALOID6 model folders (no `v6.yaml` / `bank.json` needed)
+
+Folders installed by the VOCALOID6 editor (`C:\Program Files\Common Files\VOCALOID6\Model\*`)
+are plain folders of `<name>.vtb2`, `<name>.vpit` and `<name>.vtmg` files and do
+not contain a package. RynthVX recognizes any folder with at least one `.vtb2`
+file as a raw VOCALOID6 model folder and describes it from the files present:
+
+- Every `.vtb2` file becomes one voice (`<TModelName>` = file stem,
+  `PModelName` = matching `.vpit` stem when present, otherwise `VOCALOID6`
+  with the shared `VOCALOID6.vpit` from the folder or its parent `Model`
+  folder). A missing own `.vtmg` uses the shared `VOCALOID6.vtmg` from the
+  folder or its parent; without either file the voice is reported in scan
+  warnings instead of being listed.
+- `bank_id` is derived from the folder name (plus a hash suffix for folders
+  with several models), `language_id` defaults to 0 (Japanese) and `Languages`
+  is `19` (Japanese, English, Chinese), so any per-track language override
+  works.
+- The voice name comes from `character.txt` / `character.yaml` in the raw
+  folder, otherwise the folder name; with several models the stem is appended
+  as `Name (Stem)` so entries stay unique.
+- On first scan RynthVX materializes a small package under
+  `Library/Application Support/RynthVX/vocaloid6-packages` on iOS
+  (`%LOCALAPPDATA%\RynthVX\vocaloid6-packages` on Windows; set
+  `RYNTHVX_V6_PACKAGE_DIR` to override). It contains the generated `v6.yaml`,
+  `bank.json`, `character.txt`, hard links to the model files (copied when
+  hard links are unavailable, e.g. iCloud/external storage on iOS), and any
+  `character.yaml` / artwork files found beside the models. The raw folder is
+  never modified. A stamp file makes later scans reuse the package and rebuild
+  it only when the raw model files change.
+- Add the folder containing the raw voicebanks (for example the `Model`
+  folder copied to the iPad, or individual voice folders) to Manage Voices, or
+  pass it directly to `rynthvx-v6`.
+
+An explicit package folder like `freeloid\test\AdachiRei\` (with `v6.yaml` +
+`bank.json`, optionally pointing at models elsewhere through
+`model_directory`) also still works.
 
 ## Track and score mapping
 
@@ -95,12 +127,14 @@ render from the command line.
 ## Command line
 
 ```
-cargo run --release --bin rynthvx-v6 -- <package-directory> <output.wav>
-cargo run --release --bin rynthvx-v6 -- --list <directory-with-packages>
+cargo run --release --bin rynthvx-v6 -- <package-or-model-directory> <output.wav>
+cargo run --release --bin rynthvx-v6 -- --list <package-or-model-directory>
 ```
 
-The render command builds a 5-note あいうえお demo phrase (`Project` tempo
-120 BPM) through the same `Planner` and `Vocaloid6Renderer` used by the editor.
+Both accept a package directory or a raw VOCALOID6 model folder (or a folder
+containing them). The render command builds a 5-note あいうえお demo phrase
+(`Project` tempo 120 BPM) through the same `Planner` and `Vocaloid6Renderer`
+used by the editor.
 
 ## Known limits / follow-ups
 
@@ -115,3 +149,10 @@ The render command builds a 5-note あいうえお demo phrase (`Project` tempo
   names/sizes, not model contents (voicebanks are hundreds of MB).
 - No ZIP archive import UI yet; the vendored crate has
   `install_voice_archive_with_status` if we want it.
+- Raw model folders default to Japanese (`language_id: 0`) and report all
+  three languages as supported; installed folders carry no language metadata
+  to read. Artwork and character names are only picked up when the raw folder
+  ships `character.yaml` / `character.txt` / icon files.
+- A raw folder with several `.vtb2` files lists one catalog entry per model,
+  but selecting that folder directly (outside the catalog) picks the first
+  model alphabetically.
