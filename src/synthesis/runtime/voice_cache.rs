@@ -14,7 +14,8 @@ use std::{
     time::UNIX_EPOCH,
 };
 
-const VERSION: u32 = 5;
+// 6: VOCALOID6 packages (v6.yaml + bank.json) became catalog entries.
+const VERSION: u32 = 6;
 const FILE_NAME: &str = "voice-catalog-cache.json";
 const ARTWORK_DIR: &str = "voice-artwork-cache";
 const MAX_DIRECTORIES: usize = 50_000;

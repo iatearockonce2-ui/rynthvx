@@ -162,7 +162,7 @@ fn voice_picker(anchor: &Response, catalog: Option<&VoiceCatalog>, selected: Opt
                             else {crate::i18n::t("No matching voices")});
                     }
                     let mut first_category = true;
-                    for category in 0..7 {
+                    for category in 0..8 {
                         let banks:Vec<_>=entries.iter().filter(|entry|category_of(entry)==category).collect();
                         if banks.is_empty() {continue;}
                         {

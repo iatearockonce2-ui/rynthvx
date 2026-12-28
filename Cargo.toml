@@ -47,6 +47,8 @@ rayon = "=1.12.0"
 blowfish = { version = "=0.10.0", features = ["zeroize"] }
 zeroize = { version = "=1.9.1", features = ["alloc"] }
 midly = { version = "=0.5.3", default-features = false, features = ["std", "strict"] }
+# Pure-Rust VOCALOID6 (OpenV6) runtime, vendored from Freeloid under native/freeloid.
+freeloid-engine-v6 = { path = "native/freeloid/engines/v6" }
 
 # Several desktop-only crates have no iOS backend: rfd's build script panics
 # on aarch64-ios, trash has no iOS platform module, and arboard has no iOS
@@ -98,5 +100,10 @@ members = [
     "crates/rynthv_ara_vst3",
     "crates/rynthv_plugin_test",
 ]
-# Not a workspace member: it is only built as a patched path dependency.
-exclude = ["vendor/winit"]
+# Not workspace members: only built as path dependencies.
+exclude = [
+    "vendor/winit",
+    "native/freeloid/engine-api",
+    "native/freeloid/engines/g2p",
+    "native/freeloid/engines/v6",
+]

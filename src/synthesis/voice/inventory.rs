@@ -28,6 +28,8 @@ pub struct VoiceInventory {
     pub(crate) standard:Option<super::standard::StdVoice>,
     #[serde(skip)]
     pub(crate) vocaloid7:Option<super::vocaloid7::V7Voice>,
+    #[serde(skip)]
+    pub(crate) vocaloid6:Option<super::vocaloid6::V6Voice>,
     pub database_id: String,
     pub directory: PathBuf,
     pub display_name: String,
@@ -102,13 +104,14 @@ pub struct TensorSummary {
 impl VoiceInventory {
     fn from_prepared(path:&Path,configuration:VoiceConfiguration,voice:PreparedVoice)->Result<Self> {
         let ready=OnceLock::new();let _=ready.set(Ok(Arc::new(voice)));
-        Ok(Self {standard:None,vocaloid7:None,database_id:super::nofs::database_id(path)?.replacen("sv1:","flat:",1),directory:path.to_owned(),
+        Ok(Self {standard:None,vocaloid7:None,vocaloid6:None,database_id:super::nofs::database_id(path)?.replacen("sv1:","flat:",1),directory:path.to_owned(),
             display_name:configuration.name.clone(),source_identity:source_identity(path),cache_identity:None,resource_count:0,graph_count:4,tensor_count:0,
             files:Vec::new(),configuration:Some(configuration),_models:Vec::new(),preparation:ready,vocoder_override:None})
     }
     pub fn prepare(&self) -> Result<Arc<PreparedVoice>> {
         if self.standard.is_some(){return Err(VoiceError::new("STD banks use their dedicated inference backend"));}
         if self.vocaloid7.is_some(){return Err(VoiceError::new("VOCALOID7 banks use their dedicated inference backend"));}
+        if self.vocaloid6.is_some(){return Err(VoiceError::new("VOCALOID6 banks use their dedicated inference backend"));}
         self.preparation
             .get_or_init(|| {
                 let configuration = self.configuration.as_ref()
@@ -179,13 +182,19 @@ impl VoiceInventory {
             return Ok(Self {database_id:standard.database_id.clone(),directory:standard.profile.clone(),
                 display_name:standard.configuration.name.clone(),source_identity:source_identity(&standard.profile),cache_identity:None,
                 resource_count:0,graph_count:0,tensor_count:0,files:Vec::new(),configuration:Some(standard.configuration.clone()),
-                _models:Vec::new(),preparation:OnceLock::new(),vocoder_override:None,standard:Some(standard),vocaloid7:None});
+                _models:Vec::new(),preparation:OnceLock::new(),vocoder_override:None,standard:Some(standard),vocaloid7:None,vocaloid6:None});
         }
         if let Some(voice)=super::vocaloid7::native_voice(directory)? {
             return Ok(Self {database_id:voice.database_id.clone(),directory:voice.directory.clone(),
                 display_name:voice.configuration.name.clone(),source_identity:source_identity(&voice.directory),cache_identity:None,
                 resource_count:0,graph_count:0,tensor_count:0,files:Vec::new(),configuration:Some(voice.configuration.clone()),
-                _models:Vec::new(),preparation:OnceLock::new(),vocoder_override:None,standard:None,vocaloid7:Some(voice)});
+                _models:Vec::new(),preparation:OnceLock::new(),vocoder_override:None,standard:None,vocaloid7:Some(voice),vocaloid6:None});
+        }
+        if let Some(voice)=super::vocaloid6::native_voice(directory)? {
+            return Ok(Self {database_id:voice.database_id.clone(),directory:voice.directory.clone(),
+                display_name:voice.configuration.name.clone(),source_identity:source_identity(&voice.directory),cache_identity:None,
+                resource_count:0,graph_count:0,tensor_count:0,files:Vec::new(),configuration:Some(voice.configuration.clone()),
+                _models:Vec::new(),preparation:OnceLock::new(),vocoder_override:None,standard:None,vocaloid7:None,vocaloid6:Some(voice)});
         }
         if super::flat::is_profile(directory) {
             let (voice,configuration)=super::flat::load(directory)?;
@@ -247,6 +256,7 @@ impl VoiceInventory {
         let mut inventory = Self {
             standard:None,
             vocaloid7:None,
+            vocaloid6:None,
             database_id: resolved.map(|id| id.to_string()).unwrap_or_default(),
             directory: directory.to_owned(),
             files: Vec::new(),

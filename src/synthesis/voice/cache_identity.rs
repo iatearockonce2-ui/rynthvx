@@ -171,6 +171,28 @@ pub(crate) fn vocaloid7(voice: &super::vocaloid7::V7Voice) -> Result<String> {
     Ok(super::hex(&hash.finalize()))
 }
 
+/// Fingerprints a VOCALOID6 package by its configuration, the three model
+/// files it resolves to, and the engine revision. Model contents are not
+/// hashed: voicebanks are hundreds of megabytes.
+pub(crate) fn vocaloid6(voice: &super::vocaloid6::V6Voice) -> Result<String> {
+    let mut hash = Sha256::new();
+    configuration(&mut hash, &voice.configuration)?;
+    hash.update(b"openv6-render-v1");
+    bytes(&mut hash, voice.database_id.as_bytes());
+    hash.update(voice.language_id.to_le_bytes());
+    bytes(&mut hash, &voice.directory.to_string_lossy().as_bytes());
+    let (timbre, pitch, timing) = voice.bank.model_paths()
+        .ok_or_else(|| VoiceError::new("VOCALOID6 voice package is missing model files"))?;
+    for role in ["timbre", "pitch", "timing"] {
+        bytes(&mut hash, role.as_bytes());
+    }
+    for path in [timbre, pitch, timing] {
+        bytes(&mut hash, path.file_name().unwrap_or_default().as_encoded_bytes());
+        hash.update(fs::metadata(&path)?.len().to_le_bytes());
+    }
+    Ok(super::hex(&hash.finalize()))
+}
+
 pub(crate) fn standard(voice: &StdVoice) -> Result<String> {
     let mut hash = Sha256::new();
     configuration(&mut hash, &voice.configuration)?;

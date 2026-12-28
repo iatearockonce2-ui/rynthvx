@@ -50,6 +50,7 @@ fn family_name(entry: &VoiceCatalogEntry) -> &'static str {
         Some(VoiceFamily::Sv2Compatible) => "R2 AI",
         Some(VoiceFamily::Sv2) => "R3 AI 2",
         Some(VoiceFamily::Vocaloid7) => "VOCALOID7",
+        Some(VoiceFamily::Vocaloid6) => "VOCALOID6",
         None => crate::i18n::t("Unknown Format"),
     }
 }

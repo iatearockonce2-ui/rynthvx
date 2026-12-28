@@ -8,6 +8,7 @@ pub enum VoiceFamily {
     Sv2Compatible,
     Sv2,
     Vocaloid7,
+    Vocaloid6,
 }
 
 impl VoiceFamily {
@@ -19,12 +20,14 @@ impl VoiceFamily {
         match self {
             Self::R1Std => 1,
             Self::R2Std => 2,
-            Self::Sv1 | Self::Sv2Compatible | Self::Vocaloid7 => 1,
+            Self::Sv1 | Self::Sv2Compatible | Self::Vocaloid7 | Self::Vocaloid6 => 1,
             Self::Sv2 => 2,
         }
     }
 
     pub fn is_vocaloid7(self) -> bool { matches!(self, Self::Vocaloid7) }
+
+    pub fn is_vocaloid6(self) -> bool { matches!(self, Self::Vocaloid6) }
 
     pub fn requires_identity(self) -> bool {
         matches!(self, Self::Sv2Compatible | Self::Sv2)

@@ -613,6 +613,7 @@ routes the recovery-folder action through `platform::open_in_file_manager`.)
 | **7. Library sources & companion downloads** | Small PC companion library server plus an iOS product manager with icons, names, installed state, revision selection, multi-select and batch download queues; selectable local-PC and user-configured Internet Archive sources; verified atomic installation into the app's Documents layout | **In progress:** PC companion server + `rynthvx-companion` CLI, HTTP catalog/file protocol with bearer pairing token, resumable BLAKE3-verified client, background batch queue staging in `Imports/` then atomic canonical install, and the Library Sources dialog (manual address/port/pairing code, search, installed state, per-revision and multi-select download, progress/cancel/retry) are implemented and unit/integration tested (`def3f4f`). Remaining: Bonjour/QR pairing, icon rendering in the dialog, Product Manager source switch, Internet Archive adapter. No third-party library content is bundled or republished by RynthVX. |
 | **8. Optional cloud project handoff** | Native Google Drive save/open with least-privilege OAuth, local-first cached projects, resumable sync, revision/conflict detection, and portable project/dependency manifests | Start on desktop, edit on iPad, and reopen on desktop with project data intact; offline and concurrent-edit conflicts never silently overwrite work. |
 | **9. Optional assisted cover import (Japanese-first)** | An opt-in song-to-cover workflow: user-supplied source separation, optional dereverb with A/B preview, Japanese vocal-to-notes/lyrics, review, then an instrumental audio track plus an editable vocal track. Models remain external user assets and the base app carries no model payload | A Japanese sample produces aligned instrumental audio and editable notes with romaji/kana lyrics; the user can review each stage, no English/Qwen model is required, unused features incur no model download, and on-device processing either fits the 8 GB iPad without Jetsam or has a working PC-companion fallback |
+| **10. Optional project format import/export (`.ustx`, `.vprx`)** | UtaFormatix3-style converter: an intermediate project model with one reader per format (OpenUtau `.ustx`, VOCALOID 7 `.vprx`) and writers back into RynthVX projects, reusing existing project/MIDI/UST import code where it overlaps. Import comes first; export follows only for formats where round-tripping is practical | A sample `.ustx` and a sample `.vprx` each open as an editable RynthVX project with correct notes, lyrics, tempo and time-signature changes, track layout and (where supported) pitch curves; unsupported features are reported to the user instead of silently dropped; no proprietary voicebank or sample data is bundled |
 
 ## Planned library sources, product manager, and PC companion
 
@@ -748,6 +749,53 @@ The first proof-of-concept gate is a desktop-assisted Japanese song converted
 into the two-track project. The on-device gate is the same workflow with
 stage-by-stage memory measurements, without requiring models the user chose not
 to install.
+
+## Planned `.ustx` (OpenUtau) and `.vprx` (VOCALOID 7) project support
+
+Add project-file conversion in the spirit of
+[UtaFormatix3](https://sdercolin.github.io/utaformatix3/), so a song started in
+another editor can be opened in RynthVX (and, later, sent back). Local-only: no
+account, no upload, no network access.
+
+Formats:
+
+- **`.ustx` (OpenUtau):** YAML-based. Carries tracks, voice parts, notes
+  (position, duration, tone, lyric), tempo and time-signature changes, and
+  pitch/expression curves. OpenUtau uses 480 ticks per quarter note, so
+  positions and durations must be rescaled to RynthVX's resolution. Lyrics may be
+  romaji, kana or other languages and need mapping to what the selected
+  voicebank expects.
+- **`.vprx` (VOCALOID 7):** structure not yet inspected. First step is to open a
+  user-supplied sample and document its container and schema, and compare it
+  with `.vpr` (a zip of JSON). If similar, it may be a light adaptation of an
+  existing reader. Do not assume anything about the format until a real file has
+  been examined.
+
+Design:
+
+1. **Intermediate model:** tracks, parts, notes (tick position, duration, pitch,
+   lyric), tempo map, time-signature map, optional pitch curves and a list of
+   unmapped features. Every reader fills it; one writer builds a RynthVX project
+   from it. Adding another format later then needs only a new reader.
+2. **Audit first:** RynthVX already has project import plus MIDI/UST/vocal
+   export. Check what these cover and extend them instead of writing a parallel
+   path.
+3. **Reference:** read UtaFormatix3's parsers and mappings (tempo handling,
+   lyric conversion, pitch-curve differences) for guidance; confirm its license
+   before reusing any code, otherwise reimplement from the format behavior.
+4. **Voice assignment:** an imported track has no matching RynthVX voice, so the
+   import UI shows a per-track voice picker (defaulting to the last-used voice)
+   and lets the user finish assignment after import.
+5. **Lossy-conversion report:** list anything dropped or approximated (unsupported
+   curves, expressions, effects, audio tracks, lyric characters) in a summary
+   dialog, never silently.
+6. **Platform:** the converter is pure Rust and platform-neutral, so it is tested
+   on desktop first. On iOS it is reached through the existing document picker
+   (add the `.ustx`/`.vprx` UTIs to `Info.plist` if Files greys them out).
+
+Open points: which `.vprx` fields can be read without proprietary data, how
+pitch curves map between OpenUtau's and RynthVX's representations, and how to
+handle lyric language mismatches. Gate: see Phase 10 in the table above.
 
 ## Bundled resources — provenance caveat
 

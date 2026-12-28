@@ -98,9 +98,18 @@ impl Runtime {
                 let entry = self.library.entry(&key).ok_or("The voice is not in the current directory")?;
                 let directory = crate::dialogs::resolve_folder(&entry.directory);
                 let vocaloid7 = entry.family.is_some_and(crate::synthesis::voice::VoiceFamily::is_vocaloid7);
+                let vocaloid6 = entry.family.is_some_and(crate::synthesis::voice::VoiceFamily::is_vocaloid6);
                 // A multi-voice-type VOCALOID7 entry points at a virtual
                 // `<bank>/<voice type>` path; only its bank exists on disk.
-                if !directory.is_dir() && !(vocaloid7 && crate::synthesis::voice::vocaloid7::available(&directory)) {
+                // VOCALOID6 packages are plain folders; check they still hold
+                // a renderable package.
+                // Flat voices are addressed by a file (a `.nofs` profile or a
+                // `manifest.json`), not by a folder, so accept an existing file.
+                let flat_file = entry.database_id.starts_with("flat:") && directory.is_file();
+                if !directory.is_dir() && !flat_file
+                    && !(vocaloid7 && crate::synthesis::voice::vocaloid7::available(&directory))
+                    && !(vocaloid6 && crate::synthesis::voice::vocaloid6::available(&directory))
+                {
                     return Err(format!(
                         "The voice folder for {} is not available. Reconnect the disk, then rescan voices or wait a moment for automatic refresh.",
                         entry.localized_display_name()
@@ -110,9 +119,9 @@ impl Runtime {
                     && entry.family.is_some_and(|family| family.requires_identity()) {
                     Some(self.library.r2_vocoder_source()?.ok_or_else(|| crate::i18n::t("VOCODER_OVERRIDE_REQUIRED").to_owned())?)
                 } else { None };
-                // VOCALOID7 banks phonemize with their own G2P, so they need no
-                // RynthVX phoneme table directory.
-                let dictionaries = if vocaloid7 {
+                // VOCALOID7 banks and VOCALOID6 packages phonemize with their
+                // own G2P, so they need no RynthVX phoneme table directory.
+                let dictionaries = if vocaloid7 || vocaloid6 {
                     std::path::PathBuf::new()
                 } else {
                     self.library.settings.phoneme_directory(entry)

@@ -1,7 +1,7 @@
 use crate::{synthesis::voice::{VoiceCatalogEntry, VoiceFamily}, ui::theme::TEXT};
 use eframe::egui::*;
 
-pub(super) const LABELS: [&str; 6] = ["R3 AI 2", "R2 AI", "R2 AI Flat", "R2 STD", "R1 STD", "VOCALOID7"];
+pub(super) const LABELS: [&str; 7] = ["R3 AI 2", "R2 AI", "R2 AI Flat", "R2 STD", "R1 STD", "VOCALOID7", "VOCALOID6"];
 
 pub(super) fn category_of(entry: &VoiceCatalogEntry) -> u8 {
     match entry.family {
@@ -11,23 +11,24 @@ pub(super) fn category_of(entry: &VoiceCatalogEntry) -> u8 {
         Some(VoiceFamily::R2Std) => 3,
         Some(VoiceFamily::R1Std) => 4,
         Some(VoiceFamily::Vocaloid7) => 5,
-        None => 6,
+        Some(VoiceFamily::Vocaloid6) => 6,
+        None => 7,
     }
 }
 
 #[derive(Clone, Copy)]
 pub(super) struct FamilyFilter {
-    selected: [bool; 6],
+    selected: [bool; 7],
     vocoder: Option<bool>,
 }
 
 impl Default for FamilyFilter {
-    fn default() -> Self { Self { selected: [true; 6], vocoder: None } }
+    fn default() -> Self { Self { selected: [true; 7], vocoder: None } }
 }
 
 impl FamilyFilter {
     pub(super) fn vocoder(r3: bool) -> Self {
-        Self { selected: [r3, true, !r3, false, false, false], vocoder: Some(r3) }
+        Self { selected: [r3, true, !r3, false, false, false, false], vocoder: Some(r3) }
     }
 
     pub(super) fn show_vocoder(ui: &mut Ui, r3: bool) {
